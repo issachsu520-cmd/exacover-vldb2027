@@ -1,0 +1,142 @@
+{
+  "layouts": {
+    "cn_poi": {
+      "n_total": 65271054,
+      "n_partitions": 24,
+      "build_s": 102.644,
+      "bytes": 3655700183,
+      "bbox": [
+        73.58031790027842,
+        3.9531571170940656,
+        135.03901777407586,
+        53.563194551365406
+      ],
+      "overflow_check": {
+        "text_len": {
+          "scale": 1,
+          "py_sum": 1204322844,
+          "py_abs_sum": 1204322844,
+          "pref_total": 1204322844,
+          "under_2_62": true,
+          "py_sq_sum": null,
+          "sq_under_2_62": null
+        },
+        "pub_days": {
+          "scale": 1,
+          "py_sum": 424457930503,
+          "py_abs_sum": 424457930503,
+          "pref_total": 424457930503,
+          "under_2_62": true,
+          "py_sq_sum": null,
+          "sq_under_2_62": null
+        }
+      }
+    },
+    "cn_buildings": {
+      "n_total": 223655641,
+      "n_partitions": 6,
+      "build_s": 197.12,
+      "bytes": 17894202252,
+      "bbox": [
+        75.1422836177409,
+        18.16747195281705,
+        135.08006932721045,
+        53.501943932382254
+      ],
+      "overflow_check": {
+        "height_m": {
+          "scale": 100,
+          "py_sum": 196401577681,
+          "py_abs_sum": 196401577681,
+          "pref_total": 196401577681,
+          "under_2_62": true,
+          "py_sq_sum": 262678122815939,
+          "sq_under_2_62": true
+        },
+        "area_m2": {
+          "scale": 100,
+          "py_sum": 4538427143573,
+          "py_abs_sum": 4538427143573,
+          "pref_total": 4538427143573,
+          "under_2_62": true,
+          "py_sq_sum": null,
+          "sq_under_2_62": null
+        },
+        "volume_m3": {
+          "scale": 10,
+          "py_sum": 5393085707633,
+          "py_abs_sum": 5393085707633,
+          "pref_total": 5393085707633,
+          "under_2_62": true,
+          "py_sq_sum": null,
+          "sq_under_2_62": null
+        }
+      }
+    },
+    "nyc_taxi": {
+      "n_total": 336875154,
+      "n_partitions": 24,
+      "build_s": 663.16,
+      "bytes": 26952658262,
+      "bbox": [
+        -74.30005699920001,
+        40.4499950045,
+        -73.6499350008,
+        40.9500499955
+      ],
+      "overflow_check": {
+        "fare_amount": {
+          "scale": 100,
+          "py_sum": 333161779802,
+          "py_abs_sum": 333161779802,
+          "pref_total": 333161779802,
+          "under_2_62": true,
+          "py_sq_sum": 523518322891404,
+          "sq_under_2_62": true
+        },
+        "trip_distance": {
+          "scale": 100,
+          "py_sum": 91182145397,
+          "py_abs_sum": 91182145397,
+          "pref_total": 91182145397,
+          "under_2_62": true,
+          "py_sq_sum": null,
+          "sq_under_2_62": null
+        },
+        "total_amount": {
+          "scale": 100,
+          "py_sum": 367645168999,
+          "py_abs_sum": 367645168999,
+          "pref_total": 367645168999,
+          "under_2_62": true,
+          "py_sq_sum": null,
+          "sq_under_2_62": null
+        }
+      }
+    }
+  },
+  "cost_params": {
+    "c_int": 0.006890008800110081,
+    "c_split": 0.14444322916062902,
+    "c_pip": 8.808371094102898e-06,
+    "c_cell": 0.07115367968708597,
+    "cpu_pts_per_s": 38194355.574152395,
+    "gpu_pts_per_s": 1188793349.119996,
+    "device_name": "NVIDIA A100-SXM4-80GB",
+    "c_split_raw": 1.0244763000082457,
+    "cover_threads": 12,
+    "c_split_base": 0.10126602473429594,
+    "c_split_part": 0.04317720442633307,
+    "c_cell_part": 0.04267323281226254,
+    "c_int_cpu": 0.15317314499952772,
+    "c_pip_cpu": 0.001803906679711531,
+    "c_cell_cpu": 0.09048326249967431,
+    "c_pt": 0.0007707221249952616,
+    "c_pt_gpu": 0.0007707221249952616,
+    "c_pt_cpu": 0.01175062566375118,
+    "ooc_bytes_per_s": 2366212406.6543193,
+    "c_poly_base": 0.06151006835925955,
+    "c_poly_part": 0.01,
+    "calib_note": "v5.2_diff_c_cell(8v64,2kv22k+sched); part_split_8M_L8(12t)=0.1013+0.0432*n_act; poly=0.062+0.0100*n_p; c_pt_gpu=0.00077; c_pt_cpu=0.01175; ooc_gbps=2.20; c_int_cpu=0.15317; c_cell_part=0.0427; c_pip_cpu=0.00180; c_cell_cpu=0.0905"
+  }
+}

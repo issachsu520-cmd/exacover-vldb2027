@@ -1,0 +1,16 @@
+\begin{table}[t]
+  \caption{ExaCover disk layout footprint, A100-host construction time, and exact Python-int prefix non-overflow verification ($|P| < 2^{62}$).}
+  \label{tab:layout_stats}
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{l r c r r c}
+    \toprule
+    Dataset & Rows $N$ & Parts & Build (s) & Size (GiB) & $< 2^{62}$ \\
+    \midrule
+    \textsc{D1: CN-POI} & 65,271,054 & 24 & 103.6 & 3.40 & \ding{51} \\
+    \textsc{D2: CN-Bldg} & 223,655,641 & 6 & 198.8 & 16.67 & \ding{51} \\
+    \textsc{D3: NYC-Taxi} & 336,875,154 & 24 & 669.8 & 25.10 & \ding{51} \\
+    \bottomrule
+  \end{tabular}
+\end{table}

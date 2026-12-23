@@ -1,0 +1,20 @@
+\begin{table*}[t]
+  \caption{End-to-end query latency (median ms; 5 runs for ExaCover, 3 for baselines) on NVIDIA RTX 5070 Ti across D1--D2 real workloads. ExaCover guarantees exact zero count deviation ($0\%$ error) on every query; $\diamond$ constrains Exa-Hyb to a 512\,MiB out-of-core budget (vs.\ 8\,GiB for GPU runs); $*$ marks sampled CPU baseline extrapolations; $\approx$ marks approximate methods (GeoBlocks MAPE 12.1\%--1,052\%; RasterJoin MAPE 4.4\%--238\%).}
+  \label{tab:main_results}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{l r rrrrrrrrr r}
+    \toprule
+    Workload & $N_{\text{poly}}$ & \textbf{Exa-GPU} & Exa-Hyb$^{\diamond}$ & Exa-CPU & GPU-QT & Naive-GPU & DuckDB$^{*}$ & GeoPandas$^{*}$ & GeoBlocks$^{\approx}$ & Raster$^{\approx}$ & \textbf{Speedup} \\
+    \midrule
+    D1-Counties & 2,891 & \textbf{286.9} & 831.3 & 853.5 & 1,196.0 & 1,789.4 & 33,378.4 & 109,012.5 & 225.7 & 156.5 & \textbf{4.2$\times$} \\
+    D1-Rail500m & 8,438 & \textbf{275.1} & 619.9 & 612.9 & 194.3 & 4,267.3 & 3,221.1 & 6,963.2 & 0.4 & 4.1 & \textbf{0.7$\times$} \\
+    D1-Voronoi100k & 100,000 & \textbf{504.5} & 1,899.9 & 1,934.5 & 222.9 & 302.4 & 23,653.2 & 84,229.1 & 42.7 & 14.0 & \textbf{0.4$\times$} \\
+    D1-Bus100k & 100,000 & \textbf{1,459.3} & 3,622.5 & 3,908.5 & 1,536.0 & 16,813.2 & 18,494.8 & 26,970.5 & 7.0 & 51.3 & \textbf{1.1$\times$} \\
+    D2-Counties & 2,891 & \textbf{991.4} & 702.8 & 808.2 & 7,925.4 & 10,385.6 & 92,880.3 & 113,828.2 & 215.2 & 56.5 & \textbf{11.3$\times$} \\
+    D2-Rail500m & 8,438 & \textbf{393.5} & 328.9 & 334.9 & 424.4 & 5,354.8 & 4,419.0 & 1,728.9 & 0.6 & 4.0 & \textbf{1.3$\times$} \\
+    D2-Bus100k & 100,000 & \textbf{2,849.4} & 2,214.2 & 2,463.4 & 4,924.6 & 39,909.3 & 14,805.3 & 22,121.4 & 9.0 & 60.5 & \textbf{2.2$\times$} \\
+    \bottomrule
+  \end{tabular}
+\end{table*}

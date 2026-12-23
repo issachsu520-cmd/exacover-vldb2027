@@ -1,0 +1,208 @@
+workloads:
+  - name: d1_poi_x_cn_counties
+    index_dir: /content/indexes/cn_poi
+    parquet_path: /content/data_out/cn_poi.parquet
+    polygon_path: /content/data_out/polygons/cn_counties.parquet
+    attrs: [text_len, pub_days]
+    sq_attrs: []
+    cost_params_path: /content/results/cost_params.json
+    warmup: 1
+    reps: 5
+    baseline_reps: 3
+    gpu_budget_gb: 64
+    hybrid_budget_mb: 512
+    baseline_sample_frac: 0.25
+    duckdb_threads: 12
+    duckdb_mem: 32GB
+    duckdb_temp_dir: /content/duck_tmp
+    geoblocks_level: 12
+    raster_res: 2048
+    methods: [duckdb, geopandas, naive_gpu, gpu_quadtree_pip, geoblocks, rasterjoin, exacover_cpu, exacover_gpu, exacover_hybrid]
+
+  - name: d1_poi_x_cn_rail_500m
+    index_dir: /content/indexes/cn_poi
+    parquet_path: /content/data_out/cn_poi.parquet
+    polygon_path: /content/data_out/polygons/cn_rail_buffers_500m.parquet
+    attrs: [text_len, pub_days]
+    sq_attrs: []
+    cost_params_path: /content/results/cost_params.json
+    warmup: 1
+    reps: 5
+    baseline_reps: 3
+    gpu_budget_gb: 64
+    hybrid_budget_mb: 512
+    baseline_sample_frac: 0.25
+    duckdb_threads: 12
+    duckdb_mem: 32GB
+    duckdb_temp_dir: /content/duck_tmp
+    geoblocks_level: 12
+    raster_res: 2048
+    methods: [duckdb, geopandas, naive_gpu, gpu_quadtree_pip, geoblocks, rasterjoin, exacover_cpu, exacover_gpu, exacover_hybrid]
+
+  - name: d1_poi_x_cn_voronoi_100k
+    index_dir: /content/indexes/cn_poi
+    parquet_path: /content/data_out/cn_poi.parquet
+    polygon_path: /content/data_out/polygons/cn_voronoi_100k.parquet
+    attrs: [text_len, pub_days]
+    sq_attrs: []
+    cost_params_path: /content/results/cost_params.json
+    warmup: 1
+    reps: 5
+    baseline_reps: 3
+    gpu_budget_gb: 64
+    hybrid_budget_mb: 512
+    baseline_sample_frac: 0.1
+    duckdb_threads: 12
+    duckdb_mem: 32GB
+    duckdb_temp_dir: /content/duck_tmp
+    geoblocks_level: 12
+    raster_res: 2048
+    methods: [duckdb, geopandas, naive_gpu, gpu_quadtree_pip, geoblocks, rasterjoin, exacover_cpu, exacover_gpu, exacover_hybrid]
+
+  - name: d1_poi_x_bus_buffers_100k
+    index_dir: /content/indexes/cn_poi
+    parquet_path: /content/data_out/cn_poi.parquet
+    polygon_path: /content/data_out/polygons/cn_bus_buffers_500m.parquet
+    polygon_limit: 100000
+    attrs: [text_len, pub_days]
+    sq_attrs: []
+    cost_params_path: /content/results/cost_params.json
+    warmup: 1
+    reps: 5
+    baseline_reps: 3
+    gpu_budget_gb: 64
+    hybrid_budget_mb: 512
+    baseline_sample_frac: 0.1
+    duckdb_threads: 12
+    duckdb_mem: 32GB
+    duckdb_temp_dir: /content/duck_tmp
+    geoblocks_level: 12
+    raster_res: 2048
+    methods: [duckdb, geopandas, naive_gpu, gpu_quadtree_pip, geoblocks, rasterjoin, exacover_cpu, exacover_gpu, exacover_hybrid]
+
+  - name: d2_bldg_x_cn_counties
+    index_dir: /content/indexes/cn_buildings
+    parquet_path: /content/data_out/cn_buildings.parquet
+    polygon_path: /content/data_out/polygons/cn_counties.parquet
+    attrs: [height_m, area_m2, volume_m3]
+    sq_attrs: [height_m]
+    cost_params_path: /content/results/cost_params.json
+    warmup: 1
+    reps: 5
+    baseline_reps: 3
+    gpu_budget_gb: 64
+    hybrid_budget_mb: 512
+    baseline_sample_frac: 0.1
+    shapely_subset_size: 200
+    duckdb_threads: 12
+    duckdb_mem: 32GB
+    duckdb_temp_dir: /content/duck_tmp
+    geoblocks_level: 12
+    raster_res: 2048
+    methods: [duckdb, geopandas, naive_gpu, gpu_quadtree_pip, geoblocks, rasterjoin, exacover_cpu, exacover_gpu, exacover_hybrid]
+
+  - name: d2_bldg_x_cn_rail_500m
+    index_dir: /content/indexes/cn_buildings
+    parquet_path: /content/data_out/cn_buildings.parquet
+    polygon_path: /content/data_out/polygons/cn_rail_buffers_500m.parquet
+    attrs: [height_m, area_m2, volume_m3]
+    sq_attrs: [height_m]
+    cost_params_path: /content/results/cost_params.json
+    warmup: 1
+    reps: 5
+    baseline_reps: 3
+    gpu_budget_gb: 64
+    hybrid_budget_mb: 512
+    baseline_sample_frac: 0.1
+    shapely_subset_size: 200
+    duckdb_threads: 12
+    duckdb_mem: 32GB
+    duckdb_temp_dir: /content/duck_tmp
+    geoblocks_level: 12
+    raster_res: 2048
+    methods: [duckdb, geopandas, naive_gpu, gpu_quadtree_pip, geoblocks, rasterjoin, exacover_cpu, exacover_gpu, exacover_hybrid]
+
+  - name: d2_bldg_x_bus_buffers_100k
+    index_dir: /content/indexes/cn_buildings
+    parquet_path: /content/data_out/cn_buildings.parquet
+    polygon_path: /content/data_out/polygons/cn_bus_buffers_500m.parquet
+    polygon_limit: 100000
+    attrs: [height_m, area_m2, volume_m3]
+    sq_attrs: [height_m]
+    cost_params_path: /content/results/cost_params.json
+    warmup: 1
+    reps: 5
+    baseline_reps: 3
+    gpu_budget_gb: 64
+    hybrid_budget_mb: 512
+    baseline_sample_frac: 0.05
+    shapely_subset_size: 200
+    duckdb_threads: 12
+    duckdb_mem: 32GB
+    duckdb_temp_dir: /content/duck_tmp
+    geoblocks_level: 12
+    raster_res: 2048
+    methods: [duckdb, geopandas, naive_gpu, gpu_quadtree_pip, geoblocks, rasterjoin, exacover_cpu, exacover_gpu, exacover_hybrid]
+
+  - name: d3_nyc_x_taxi_zones
+    index_dir: /content/indexes/nyc_taxi
+    parquet_path: /content/data_out/nyc_taxi.parquet
+    polygon_path: /content/data_out/polygons/nyc_taxi_zones.parquet
+    attrs: [fare_amount, trip_distance, total_amount]
+    sq_attrs: [fare_amount]
+    cost_params_path: /content/results/cost_params.json
+    warmup: 1
+    reps: 5
+    baseline_reps: 3
+    gpu_budget_gb: 64
+    hybrid_budget_mb: 512
+    baseline_sample_frac: 0.1
+    shapely_subset_size: 200
+    duckdb_threads: 12
+    duckdb_mem: 32GB
+    duckdb_temp_dir: /content/duck_tmp
+    geoblocks_level: 12
+    raster_res: 2048
+    methods: [duckdb, geopandas, naive_gpu, gpu_quadtree_pip, geoblocks, rasterjoin, exacover_cpu, exacover_gpu, exacover_hybrid]
+
+  - name: d3_nyc_x_tracts
+    index_dir: /content/indexes/nyc_taxi
+    parquet_path: /content/data_out/nyc_taxi.parquet
+    polygon_path: /content/data_out/polygons/nyc_tracts.parquet
+    attrs: [fare_amount, trip_distance, total_amount]
+    sq_attrs: [fare_amount]
+    cost_params_path: /content/results/cost_params.json
+    warmup: 1
+    reps: 5
+    baseline_reps: 3
+    gpu_budget_gb: 64
+    hybrid_budget_mb: 512
+    baseline_sample_frac: 0.1
+    shapely_subset_size: 200
+    duckdb_threads: 12
+    duckdb_mem: 32GB
+    duckdb_temp_dir: /content/duck_tmp
+    geoblocks_level: 12
+    raster_res: 2048
+    methods: [duckdb, geopandas, naive_gpu, gpu_quadtree_pip, geoblocks, rasterjoin, exacover_cpu, exacover_gpu, exacover_hybrid]
+
+  - name: d3_nyc_x_blocks
+    index_dir: /content/indexes/nyc_taxi
+    parquet_path: /content/data_out/nyc_taxi.parquet
+    polygon_path: /content/data_out/polygons/nyc_blocks.parquet
+    attrs: [fare_amount, trip_distance, total_amount]
+    sq_attrs: [fare_amount]
+    cost_params_path: /content/results/cost_params.json
+    warmup: 1
+    reps: 5
+    baseline_reps: 3
+    gpu_budget_gb: 64
+    hybrid_budget_mb: 512
+    baseline_sample_frac: 0.05
+    shapely_subset_size: 200
+    duckdb_threads: 12
+    duckdb_mem: 32GB
+    duckdb_temp_dir: /content/duck_tmp
+    geoblocks_level: 12
+    raster_res: 2048
+    methods: [duckdb, geopandas, naive_gpu, gpu_quadtree_pip, geoblocks, rasterjoin, exacover_cpu, exacover_gpu, exacover_hybrid]

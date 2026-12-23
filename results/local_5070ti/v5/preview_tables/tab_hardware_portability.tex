@@ -1,0 +1,15 @@
+\begin{table}[t]
+  \caption{Cross-GPU portability of ExaCover-GPU latency (median ms).}
+  \label{tab:hardware_portability}
+  \centering\small
+  \begin{tabular}{l r r }
+    \toprule
+    Workload & colab\_A100 & local\_5070ti/v5 \\
+    \midrule
+    \texttt{d1\_poi\_x\_cn\_counties} & 270.1 & 286.9 \\
+    \texttt{d1\_poi\_x\_bus\_buffers\_100k} & 1,614.0 & 1,459.3 \\
+    \texttt{d2\_bldg\_x\_cn\_counties} & 206.9 & 991.4 \\
+    \texttt{d3\_nyc\_x\_tracts} & 198.6 & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table}

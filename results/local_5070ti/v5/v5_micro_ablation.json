@@ -1,0 +1,440 @@
+{
+  "l8_prefix_dir": {
+    "d1_n_parts": 24,
+    "dir_level": 8,
+    "build_median_ms": 30.542,
+    "ram_bytes": 12583104,
+    "ram_mib": 12.0,
+    "workloads": {
+      "cn_counties": {
+        "n_polys": 2891,
+        "n_bnd_cells_unique": 52462,
+        "cover_l8_on_ms": 113.409,
+        "cover_l8_off_ms": 148.377,
+        "cover_speedup": 1.308,
+        "bounds_l8_on_ms": 17.847,
+        "bounds_l8_off_ms": 21.254,
+        "bounds_speedup": 1.191,
+        "cover_plus_bounds_on_ms": 131.256,
+        "cover_plus_bounds_off_ms": 169.631,
+        "combined_speedup": 1.292
+      },
+      "cn_voronoi_100k": {
+        "n_polys": 100000,
+        "n_bnd_cells_unique": 107303,
+        "cover_l8_on_ms": 344.851,
+        "cover_l8_off_ms": 657.19,
+        "cover_speedup": 1.906,
+        "bounds_l8_on_ms": 25.281,
+        "bounds_l8_off_ms": 35.818,
+        "bounds_speedup": 1.417,
+        "cover_plus_bounds_on_ms": 370.132,
+        "cover_plus_bounds_off_ms": 693.008,
+        "combined_speedup": 1.872
+      },
+      "cn_bus_100k": {
+        "n_polys": 100000,
+        "n_bnd_cells_unique": 297991,
+        "cover_l8_on_ms": 783.774,
+        "cover_l8_off_ms": 842.254,
+        "cover_speedup": 1.075,
+        "bounds_l8_on_ms": 52.805,
+        "bounds_l8_off_ms": 57.255,
+        "bounds_speedup": 1.084,
+        "cover_plus_bounds_on_ms": 836.579,
+        "cover_plus_bounds_off_ms": 899.509,
+        "combined_speedup": 1.075
+      }
+    }
+  },
+  "hilbert_poly_ordering": {
+    "cn_voronoi_100k": {
+      "n_polys": 100000,
+      "hilbert_order_on_cover_ms": 346.8,
+      "hilbert_order_off_cover_ms": 352.664,
+      "cover_speedup": 1.017,
+      "samples_on_ms": [
+        345.16,
+        346.8,
+        347.587
+      ],
+      "samples_off_ms": [
+        352.664,
+        356.748,
+        339.987
+      ]
+    },
+    "cn_bus_100k": {
+      "n_polys": 100000,
+      "hilbert_order_on_cover_ms": 786.03,
+      "hilbert_order_off_cover_ms": 807.419,
+      "cover_speedup": 1.027,
+      "samples_on_ms": [
+        777.129,
+        786.03,
+        788.938
+      ],
+      "samples_off_ms": [
+        780.408,
+        807.419,
+        812.407
+      ]
+    }
+  },
+  "cost_model_accuracy": {
+    "main_benchmarks": [
+      {
+        "workload": "d1_poi_x_cn_counties",
+        "method": "exacover_cpu",
+        "backend_used": "cpu",
+        "actual_ms": 918.047,
+        "pred_ms": 279.33,
+        "act_over_pred": 3.287,
+        "h2d_bytes": 0,
+        "hybrid_gpu_share": null
+      },
+      {
+        "workload": "d1_poi_x_cn_counties",
+        "method": "exacover_gpu",
+        "backend_used": "gpu_resident",
+        "actual_ms": 222.374,
+        "pred_ms": 128.151,
+        "act_over_pred": 1.735,
+        "h2d_bytes": 0,
+        "hybrid_gpu_share": null
+      },
+      {
+        "workload": "d1_poi_x_cn_counties",
+        "method": "exacover_hybrid",
+        "backend_used": "hybrid",
+        "actual_ms": 788.126,
+        "pred_ms": 227.539,
+        "act_over_pred": 3.464,
+        "h2d_bytes": 290603116,
+        "hybrid_gpu_share": 0.5459
+      },
+      {
+        "workload": "d1_poi_x_cn_rail_500m",
+        "method": "exacover_cpu",
+        "backend_used": "cpu",
+        "actual_ms": 483.23,
+        "pred_ms": 151.757,
+        "act_over_pred": 3.184,
+        "h2d_bytes": 0,
+        "hybrid_gpu_share": null
+      },
+      {
+        "workload": "d1_poi_x_cn_rail_500m",
+        "method": "exacover_gpu",
+        "backend_used": "gpu_resident",
+        "actual_ms": 190.528,
+        "pred_ms": 86.011,
+        "act_over_pred": 2.215,
+        "h2d_bytes": 0,
+        "hybrid_gpu_share": null
+      },
+      {
+        "workload": "d1_poi_x_cn_rail_500m",
+        "method": "exacover_hybrid",
+        "backend_used": "hybrid",
+        "actual_ms": 549.729,
+        "pred_ms": 120.811,
+        "act_over_pred": 4.55,
+        "h2d_bytes": 168599976,
+        "hybrid_gpu_share": 0.5459
+      },
+      {
+        "workload": "d1_poi_x_cn_voronoi_100k",
+        "method": "exacover_cpu",
+        "backend_used": "cpu",
+        "actual_ms": 2037.472,
+        "pred_ms": 795.551,
+        "act_over_pred": 2.561,
+        "h2d_bytes": 0,
+        "hybrid_gpu_share": null
+      },
+      {
+        "workload": "d1_poi_x_cn_voronoi_100k",
+        "method": "exacover_gpu",
+        "backend_used": "gpu_resident",
+        "actual_ms": 595.639,
+        "pred_ms": 466.805,
+        "act_over_pred": 1.276,
+        "h2d_bytes": 0,
+        "hybrid_gpu_share": null
+      },
+      {
+        "workload": "d1_poi_x_cn_voronoi_100k",
+        "method": "exacover_hybrid",
+        "backend_used": "hybrid",
+        "actual_ms": 1808.869,
+        "pred_ms": 663.531,
+        "act_over_pred": 2.726,
+        "h2d_bytes": 670206864,
+        "hybrid_gpu_share": 0.5459
+      },
+      {
+        "workload": "d1_poi_x_bus_buffers_100k",
+        "method": "exacover_cpu",
+        "backend_used": "cpu",
+        "actual_ms": 3388.157,
+        "pred_ms": 1141.736,
+        "act_over_pred": 2.968,
+        "h2d_bytes": 0,
+        "hybrid_gpu_share": null
+      },
+      {
+        "workload": "d1_poi_x_bus_buffers_100k",
+        "method": "exacover_gpu",
+        "backend_used": "gpu_resident",
+        "actual_ms": 1479.332,
+        "pred_ms": 685.263,
+        "act_over_pred": 2.159,
+        "h2d_bytes": 0,
+        "hybrid_gpu_share": null
+      },
+      {
+        "workload": "d1_poi_x_bus_buffers_100k",
+        "method": "exacover_hybrid",
+        "backend_used": "hybrid",
+        "actual_ms": 3335.601,
+        "pred_ms": 917.698,
+        "act_over_pred": 3.635,
+        "h2d_bytes": 1027638260,
+        "hybrid_gpu_share": 0.5459
+      },
+      {
+        "workload": "d2_bldg_x_cn_counties",
+        "method": "exacover_cpu",
+        "backend_used": "cpu",
+        "actual_ms": 912.16,
+        "pred_ms": 303.864,
+        "act_over_pred": 3.002,
+        "h2d_bytes": 0,
+        "hybrid_gpu_share": null
+      },
+      {
+        "workload": "d2_bldg_x_cn_counties",
+        "method": "exacover_gpu",
+        "backend_used": "gpu_streaming",
+        "actual_ms": 962.071,
+        "pred_ms": 350.297,
+        "act_over_pred": 2.746,
+        "h2d_bytes": 427628868,
+        "hybrid_gpu_share": null
+      },
+      {
+        "workload": "d2_bldg_x_cn_counties",
+        "method": "exacover_hybrid",
+        "backend_used": "hybrid",
+        "actual_ms": 839.677,
+        "pred_ms": 268.17,
+        "act_over_pred": 3.131,
+        "h2d_bytes": 321061896,
+        "hybrid_gpu_share": 0.4547
+      },
+      {
+        "workload": "d2_bldg_x_cn_rail_500m",
+        "method": "exacover_cpu",
+        "backend_used": "cpu",
+        "actual_ms": 302.618,
+        "pred_ms": 72.288,
+        "act_over_pred": 4.186,
+        "h2d_bytes": 0,
+        "hybrid_gpu_share": null
+      },
+      {
+        "workload": "d2_bldg_x_cn_rail_500m",
+        "method": "exacover_gpu",
+        "backend_used": "gpu_streaming",
+        "actual_ms": 321.074,
+        "pred_ms": 78.301,
+        "act_over_pred": 4.101,
+        "h2d_bytes": 186561148,
+        "hybrid_gpu_share": null
+      },
+      {
+        "workload": "d2_bldg_x_cn_rail_500m",
+        "method": "exacover_hybrid",
+        "backend_used": "hybrid",
+        "actual_ms": 266.203,
+        "pred_ms": 59.728,
+        "act_over_pred": 4.457,
+        "h2d_bytes": 105307896,
+        "hybrid_gpu_share": 0.4547
+      },
+      {
+        "workload": "d2_bldg_x_bus_buffers_100k",
+        "method": "exacover_cpu",
+        "backend_used": "cpu",
+        "actual_ms": 2319.445,
+        "pred_ms": 687.309,
+        "act_over_pred": 3.375,
+        "h2d_bytes": 0,
+        "hybrid_gpu_share": null
+      },
+      {
+        "workload": "d2_bldg_x_bus_buffers_100k",
+        "method": "exacover_gpu",
+        "backend_used": "gpu_streaming",
+        "actual_ms": 2655.722,
+        "pred_ms": 739.716,
+        "act_over_pred": 3.59,
+        "h2d_bytes": 1513464136,
+        "hybrid_gpu_share": null
+      },
+      {
+        "workload": "d2_bldg_x_bus_buffers_100k",
+        "method": "exacover_hybrid",
+        "backend_used": "hybrid",
+        "actual_ms": 2148.668,
+        "pred_ms": 569.218,
+        "act_over_pred": 3.775,
+        "h2d_bytes": 888082096,
+        "hybrid_gpu_share": 0.4547
+      }
+    ],
+    "vram_budget": [
+      {
+        "case_id": "cn_buildings_mb8192_gpu",
+        "gpu_budget_mb": 8192,
+        "backend": "gpu",
+        "actual_ms": 938.912,
+        "pred_ms": 350.297,
+        "act_over_pred": 2.68,
+        "h2d_bytes": 427628868,
+        "hybrid_gpu_share": null
+      },
+      {
+        "case_id": "cn_buildings_mb8192_hybrid",
+        "gpu_budget_mb": 8192,
+        "backend": "hybrid",
+        "actual_ms": 766.591,
+        "pred_ms": 268.17,
+        "act_over_pred": 2.859,
+        "h2d_bytes": 321061896,
+        "hybrid_gpu_share": 0.4547
+      },
+      {
+        "case_id": "cn_buildings_mb4096_gpu",
+        "gpu_budget_mb": 4096,
+        "backend": "gpu",
+        "actual_ms": 962.578,
+        "pred_ms": 350.297,
+        "act_over_pred": 2.748,
+        "h2d_bytes": 427628868,
+        "hybrid_gpu_share": null
+      },
+      {
+        "case_id": "cn_buildings_mb4096_hybrid",
+        "gpu_budget_mb": 4096,
+        "backend": "hybrid",
+        "actual_ms": 753.354,
+        "pred_ms": 268.17,
+        "act_over_pred": 2.809,
+        "h2d_bytes": 321061896,
+        "hybrid_gpu_share": 0.4547
+      },
+      {
+        "case_id": "cn_buildings_mb2048_gpu",
+        "gpu_budget_mb": 2048,
+        "backend": "gpu",
+        "actual_ms": 940.472,
+        "pred_ms": 350.297,
+        "act_over_pred": 2.685,
+        "h2d_bytes": 427628868,
+        "hybrid_gpu_share": null
+      },
+      {
+        "case_id": "cn_buildings_mb2048_hybrid",
+        "gpu_budget_mb": 2048,
+        "backend": "hybrid",
+        "actual_ms": 763.281,
+        "pred_ms": 268.17,
+        "act_over_pred": 2.846,
+        "h2d_bytes": 321061896,
+        "hybrid_gpu_share": 0.4547
+      },
+      {
+        "case_id": "cn_buildings_mb1024_gpu",
+        "gpu_budget_mb": 1024,
+        "backend": "gpu",
+        "actual_ms": 935.435,
+        "pred_ms": 350.297,
+        "act_over_pred": 2.67,
+        "h2d_bytes": 427628868,
+        "hybrid_gpu_share": null
+      },
+      {
+        "case_id": "cn_buildings_mb1024_hybrid",
+        "gpu_budget_mb": 1024,
+        "backend": "hybrid",
+        "actual_ms": 749.181,
+        "pred_ms": 268.17,
+        "act_over_pred": 2.794,
+        "h2d_bytes": 321061896,
+        "hybrid_gpu_share": 0.4547
+      },
+      {
+        "case_id": "cn_buildings_mb512_gpu",
+        "gpu_budget_mb": 512,
+        "backend": "gpu",
+        "actual_ms": 948.082,
+        "pred_ms": 350.297,
+        "act_over_pred": 2.707,
+        "h2d_bytes": 427628868,
+        "hybrid_gpu_share": null
+      },
+      {
+        "case_id": "cn_buildings_mb512_hybrid",
+        "gpu_budget_mb": 512,
+        "backend": "hybrid",
+        "actual_ms": 765.669,
+        "pred_ms": 268.17,
+        "act_over_pred": 2.855,
+        "h2d_bytes": 321061896,
+        "hybrid_gpu_share": 0.4547
+      },
+      {
+        "case_id": "cn_buildings_mb256_gpu",
+        "gpu_budget_mb": 256,
+        "backend": "gpu",
+        "actual_ms": 936.688,
+        "pred_ms": 350.297,
+        "act_over_pred": 2.674,
+        "h2d_bytes": 427628868,
+        "hybrid_gpu_share": null
+      },
+      {
+        "case_id": "cn_buildings_mb256_hybrid",
+        "gpu_budget_mb": 256,
+        "backend": "hybrid",
+        "actual_ms": 783.731,
+        "pred_ms": 268.17,
+        "act_over_pred": 2.923,
+        "h2d_bytes": 321061464,
+        "hybrid_gpu_share": 0.4547
+      },
+      {
+        "case_id": "cn_buildings_mb128_gpu",
+        "gpu_budget_mb": 128,
+        "backend": "gpu",
+        "actual_ms": 959.166,
+        "pred_ms": 350.297,
+        "act_over_pred": 2.738,
+        "h2d_bytes": 427630020,
+        "hybrid_gpu_share": null
+      },
+      {
+        "case_id": "cn_buildings_mb128_hybrid",
+        "gpu_budget_mb": 128,
+        "backend": "hybrid",
+        "actual_ms": 855.027,
+        "pred_ms": 268.17,
+        "act_over_pred": 3.188,
+        "h2d_bytes": 321062712,
+        "hybrid_gpu_share": 0.4547
+      }
+    ]
+  }
+}

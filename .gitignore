@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.nbi
+*.nbc
+.pytest_cache/
+.cupy_cache/
+.venv/
+venv/
+data_out/
+raw_data/
+indexes/
+*.mmap

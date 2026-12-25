@@ -345,7 +345,7 @@ def draw_architecture(out_pdf: Path, preview_png: Path | None = None) -> None:
     # =========================================================================
     stages = [
         (0.18, 5.52, 4.50, 4.54, "1. Offline Layout & Calibration (§3)", C_NAVY_BG, C_NAVY),
-        (5.12, 5.52, 4.98, 4.54, "2. Online DP Covering (§4)", C_STEEL_BG, C_STEEL_DARK),
+        (5.12, 5.52, 4.98, 4.54, "2. GPU/Host Covering & Router (§4)", C_STEEL_BG, C_STEEL_DARK),
         (10.54, 5.52, 4.98, 4.54, "3. Dual-Path Exact Eval (§5.1–5.2)", C_SAGE_BG, C_SAGE_DARK),
         (15.96, 5.52, 3.86, 4.54, "4. VRAM & Hybrid (§5.3)", C_PLUM_BG, C_PLUM_DARK),
     ]
@@ -420,7 +420,7 @@ def draw_architecture(out_pdf: Path, preview_png: Path | None = None) -> None:
     _iso_slab(ax, 1.06, 5.88, 0.36, 0.11, 0.07, 0.18, C_TERRA_LIGHT, C_TERRA, C_TERRA_DARK, ec=C_TERRA_DARK, lw=0.65, zorder=4.2)
     ax.text(0.68, 5.77, "A100", ha="center", va="center", fontsize=7.1, fontweight="bold", color=C_NAVY_DARK, zorder=4.5)
     ax.text(1.24, 5.77, "5070Ti", ha="center", va="center", fontsize=7.1, fontweight="bold", color=C_TERRA_DARK, zorder=4.5)
-    ax.text(1.06, 6.53, "19.1× FP64", ha="center", va="center", fontsize=7.2, fontweight="bold", color=C_DARK, zorder=4.5)
+    ax.text(1.06, 6.53, "15.8× FP64", ha="center", va="center", fontsize=7.2, fontweight="bold", color=C_DARK, zorder=4.5)
     ax.text(
         3.08, 6.13,
         "A/B interleaved micros\nOutputs (c_int, c_split,\nc_cell, c_pip, c_cpu)",
@@ -432,7 +432,7 @@ def draw_architecture(out_pdf: Path, preview_png: Path | None = None) -> None:
     # -------------------------------------------------------------------------
     _shadow_box(
         ax, 5.26, 7.16, 4.70, 2.34,
-        "Parallel Multi-Partition DP Cover",
+        "ExaDirTree GPU Cover / OOC DP",
         fc="#FFFFFF", ec=C_STEEL_DARK, title_fc=C_STEEL_DARK, header_h=0.38, fs_t=8.9, zorder=3.0,
     )
     # Left half: 3D Isometric Quadtree domain base + extruded 3D Sage interior & Terracotta boundary blocks
@@ -468,7 +468,7 @@ def draw_architecture(out_pdf: Path, preview_png: Path | None = None) -> None:
     poly_uv = [(0.12, 0.28), (0.55, 0.16), (0.86, 0.40), (0.76, 0.85), (0.28, 0.78)]
     poly_xy = [_proj_q(u, v) for u, v in poly_uv]
     ax.add_patch(MplPolygon(poly_xy, closed=True, facecolor="none", edgecolor=C_NAVY_DARK, lw=1.25, zorder=4.6))
-    ax.text(6.48, 7.36, "3D Adaptive DP", ha="center", va="center", fontsize=7.8, fontweight="bold", color=C_STEEL_DARK, zorder=4.8)
+    ax.text(6.48, 7.36, "Cost-Based Router", ha="center", va="center", fontsize=7.8, fontweight="bold", color=C_STEEL_DARK, zorder=4.8)
 
     # Right half: Bellman DP Decision Tree + H badge
     tx_r, ty_r = 8.70, 8.78
@@ -482,9 +482,9 @@ def draw_architecture(out_pdf: Path, preview_png: Path | None = None) -> None:
             ax.plot([cx_n - 0.08, cx_n + 0.08], [cy_n - 0.08, cy_n + 0.08], color=C_TERRA_DARK, lw=1.4, zorder=4.6)
             ax.plot([cx_n - 0.08, cx_n + 0.08], [cy_n + 0.08, cy_n - 0.08], color=C_TERRA_DARK, lw=1.4, zorder=4.6)
     ax.text(
-        8.72, 7.62,
-        "Bellman DP: C_pip ≤ C_split\nNon-speculative early stop\nO(1) rollback pool",
-        ha="center", va="center", fontsize=7.8, color=C_DARK, linespacing=1.22, zorder=4.6,
+        8.80, 7.62,
+        "Resident: GPU ExaDirTree\nOOC: Bellman DP + H2D\nZero host-DP bottleneck",
+        ha="center", va="center", fontsize=7.2, color=C_DARK, linespacing=1.22, zorder=4.6,
     )
     _glyph_badge(ax, 9.65, 8.80, "H", C_STEEL_DARK, radius=0.155, fs=8.4, zorder=5.0)
 
@@ -527,7 +527,7 @@ def draw_architecture(out_pdf: Path, preview_png: Path | None = None) -> None:
         _iso_slab(ax, arr_x0 + bi * blk_w, arr_y0, blk_w - 0.03, 0.14, 0.10, 0.30, tfc, ffc, sfc, ec=C_DARK, lw=0.60, zorder=4.2)
     ax.text(arr_x0 + 2 * blk_w, arr_y0 - 0.16, "p0", ha="center", va="center", fontsize=7.8, fontweight="bold", color=C_SAGE_DARK, zorder=4.5)
     ax.text(arr_x0 + 6 * blk_w, arr_y0 - 0.16, "p1", ha="center", va="center", fontsize=7.8, fontweight="bold", color=C_SAGE_DARK, zorder=4.5)
-    ax.text(12.82, 7.62, "Δ = P_a[p1] − P_a[p0]\nCOUNT · SUM · SQ  (0 point scans)", ha="center", va="center", fontsize=8.3, fontweight="bold", color=C_DARK, linespacing=1.22, zorder=4.5)
+    ax.text(12.82, 7.62, "Prefix-Derived Vals (45.5% less VRAM)\nΔ = P_a[p1] − P_a[p0]  (0 point scans)", ha="center", va="center", fontsize=7.7, fontweight="bold", color=C_DARK, linespacing=1.22, zorder=4.5)
     _glyph_badge(ax, 15.05, 8.78, r"$\ominus$", C_SAGE_DARK, radius=0.155, fs=8.8, zorder=5.0)
 
     _shadow_box(
@@ -537,7 +537,7 @@ def draw_architecture(out_pdf: Path, preview_png: Path | None = None) -> None:
     )
     # Mini 3D tile slab on right of card + CSR text on left
     _iso_slab(ax, 13.78, 5.86, 0.88, 0.22, 0.14, 0.44, C_NAVY_LIGHT, C_STEEL, C_NAVY_DARK, ec=C_DARK, lw=0.65, zorder=4.2)
-    ax.text(14.22, 6.08, "256-th\nTile", ha="center", va="center", fontsize=7.3, fontweight="bold", color="white", zorder=4.5)
+    ax.text(14.22, 6.08, "128-th\nTile", ha="center", va="center", fontsize=7.3, fontweight="bold", color="white", zorder=4.5)
     ax.text(
         12.24, 6.14,
         r"Dedup cells → cell_to_poly CSR" + "\n" + r"r_in $\oplus$ cross(r_c→p, E_c) + atomic",
@@ -697,7 +697,7 @@ def draw_architecture(out_pdf: Path, preview_png: Path | None = None) -> None:
         _arrow(ax, 7.08, 3.36, 7.21, py_q + 0.17, color=qcol, lw=1.05, zorder=4.4)
 
     # Top-right of Panel (c): 3D Extruded 256-Thread Block Tile
-    ax.text(11.30, 4.30, "256-Thread GPU Block Tile", ha="center", va="center", fontsize=8.8, fontweight="bold", color=C_NAVY_DARK, zorder=4.2)
+    ax.text(11.30, 4.30, "128-Thread GPU Block Tile", ha="center", va="center", fontsize=8.8, fontweight="bold", color=C_NAVY_DARK, zorder=4.2)
     tile_top = _iso_slab(ax, 9.68, 2.74, 2.94, 0.32, 0.20, 0.68, "#F8FAFC", "#FFFFFF", "#DCE4ED", ec=C_NAVY_DARK, lw=0.85, zorder=3.5)
     cw_g, ch_g = (2.94 - 0.22) / 8.0, (0.68 - 0.12) / 3.0
     rng_g = np.random.default_rng(7)
@@ -728,8 +728,8 @@ def draw_architecture(out_pdf: Path, preview_png: Path | None = None) -> None:
 
     # Bottom of Panel (c): Visual 3-stage Shared Memory Reduction Funnel
     funnel_steps = [
-        (7.04, 1.78, "256-th Mask", C_STEEL),
-        (9.12, 1.88, "__shared__ s_cnt", C_SAGE),
+        (7.04, 1.78, "128-th Mask", C_STEEL),
+        (9.12, 1.88, "__shared__ s_attr", C_SAGE),
         (11.30, 1.74, "1 atomicAdd", C_NAVY_DARK),
     ]
     for fx, fw, flab, fcol in funnel_steps:
@@ -750,8 +750,8 @@ def draw_architecture(out_pdf: Path, preview_png: Path | None = None) -> None:
     )
     ax.text(
         16.67, 4.00,
-        r"Admission: $\Sigma\,(24 + 16|\mathcal{A}| + 16|\mathcal{A}_{\mathrm{sq}}|)\,N_p \leq 0.85\,B$  →  Resident",
-        ha="center", va="center", fontsize=8.1, fontweight="bold", color=C_PLUM_DARK, zorder=4.5,
+        r"Admission: $\Sigma\,(16 + 8|\mathcal{A}| + 8|\mathcal{A}_{\mathrm{sq}}|)\,N_p \leq 0.85\,B$ → Resident",
+        ha="center", va="center", fontsize=7.3, fontweight="bold", color=C_PLUM_DARK, zorder=4.5,
     )
 
     ax.text(16.67, 3.44, "Persistent 2-Slot Pinned DMA Overlap (Streaming)", ha="center", va="center", fontsize=8.6, fontweight="bold", color=C_DARK, zorder=4.2)
@@ -791,8 +791,8 @@ def draw_architecture(out_pdf: Path, preview_png: Path | None = None) -> None:
         ax, 13.78, 0.36, 5.80, 0.50,
         fc=C_SAGE_BG, ec=C_SAGE_DARK, lw=0.9, zorder=3.5, shadow=True, rounding=0.06,
     )
-    ax.text(16.68, 0.61, "Flat latency across 128×–256× VRAM · −3.6% H2D",
-            ha="center", va="center", fontsize=8.1, fontweight="bold", color=C_SAGE_DARK, zorder=4.5)
+    ax.text(16.68, 0.61, "Flat latency across 128×–256× VRAM · −24.2% to −37.1% H2D",
+            ha="center", va="center", fontsize=7.6, fontweight="bold", color=C_SAGE_DARK, zorder=4.5)
 
     out_pdf.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_pdf, bbox_inches="tight", pad_inches=0.04, dpi=300)

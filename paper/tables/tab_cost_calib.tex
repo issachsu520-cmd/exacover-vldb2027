@@ -1,0 +1,26 @@
+\begin{table}[t]
+  \caption{Hardware-calibrated cost parameters across NVIDIA A100 (1:2 FP64) and RTX 5070 Ti (1:64 FP64).}
+  \label{tab:cost_calib}
+  \centering
+  \small
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{l r r r}
+    \toprule
+    Parameter (Unit) & A100-40GB (12t) & RTX 5070 Ti (16t) & Ratio \\
+    \midrule
+    $c_{\text{int}}$ (ns/interval) & 7.56 & 5.53 & 0.73$\times$ \\
+    $c_{\text{split,base}}$ (ns/node) & 95.56 & 56.50 & 0.59$\times$ \\
+    $c_{\text{split,part}}$ (ns/shard) & 41.33 & 24.02 & 0.58$\times$ \\
+    $c_{\text{poly,base}}$ (ns/poly) & 58.50 & 50.00 & 0.85$\times$ \\
+    $c_{\text{poly,part}}$ (ns/shard) & 10.00 & 10.00 & 1.00$\times$ \\
+    $c_{\text{cell}}$ (ns/cell) & 71.73 & 68.12 & 0.95$\times$ \\
+    $c_{\text{cell,part}}$ (ns/shard) & 37.64 & 29.19 & 0.78$\times$ \\
+    $c_{\text{pt,gpu}}$ (ns/pt) & 0.77 & 0.93 & 1.22$\times$ \\
+    $c_{\text{pt,cpu}}$ (ns/pt) & 8.11 & 5.60 & 0.69$\times$ \\
+    $c_{\text{pip,gpu}}$ (ps/pt-edge) & 8.75 & 138.71 & 15.85$\times$ \\
+    $c_{\text{pip,cpu}}$ (ns/pt-edge) & 1.27 & 0.49 & 0.39$\times$ \\
+    OOC DMA $B_{\text{ooc}}$ (GiB/s) & 2.25 & 4.74 & 2.10$\times$ \\
+    GPU PIP rate (M pts/s) & 1,193.68 & 489.36 & 0.41$\times$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}

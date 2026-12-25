@@ -1,0 +1,22 @@
+\begin{table*}[t]
+  \caption{Cross-GPU portability across all 7 shared D1--D2 workloads (median ms; $0\%$ count error everywhere): NVIDIA A100-40GB (v6.1, 1:2 FP64, 32\,GiB GPU; v5 512\,MiB OOC) vs.\ NVIDIA RTX 5070 Ti (v6.1, 1:64 FP64, 8\,GiB GPU / 512\,MiB OOC). Bold highlights the fastest \ExaCover{} variant per GPU and speedups over \texttt{GPU-QT-PIP}.}
+  \label{tab:hardware_portability}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{4.0pt}
+  \begin{tabular}{l rrrr rrrr}
+    \toprule
+    & \multicolumn{4}{c}{\textbf{Platform A: A100-40GB (32G GPU / 512M OOC)}} & \multicolumn{4}{c}{\textbf{Platform B: RTX 5070 Ti (8G GPU / 512M OOC)}} \\
+    \cmidrule(lr){2-5} \cmidrule(lr){6-9}
+    Workload & Exa-GPU & Exa-Hyb$^{\diamond}$ & GPU-QT & Spd vs.\ QT & Exa-GPU & Exa-Hyb$^{\diamond}$ & GPU-QT & Spd vs.\ QT \\
+    \midrule
+    D1-Counties & \textbf{31.0} & 1,468.6 & 139.1 & \textbf{4.49$\times$} & \textbf{165.3} & 788.1 & 1,196.0 & \textbf{7.24$\times$} \\
+    D1-Rail500m & \textbf{17.0} & 993.3 & 21.8 & \textbf{1.28$\times$} & \textbf{171.6} & 549.7 & 194.3 & \textbf{1.13$\times$} \\
+    D1-Voronoi100k & \textbf{27.7} & 4,283.3 & 71.7 & \textbf{2.59$\times$} & \textbf{56.2} & 1,808.9 & 222.9 & \textbf{3.97$\times$} \\
+    D1-Bus100k & \textbf{131.7} & 7,071.9 & 180.5 & \textbf{1.37$\times$} & \textbf{1,520.1} & 3,335.6 & 1,536.0 & \textbf{1.01$\times$} \\
+    D2-Counties & \textbf{49.4} & 1,767.5 & 445.0 & \textbf{9.01$\times$} & 961.3 & \textbf{913.7} & 7,925.4 & \textbf{8.67$\times$} \\
+    D2-Rail500m & \textbf{14.0} & 573.7 & 18.9 & \textbf{1.35$\times$} & 333.1 & \textbf{314.6} & 424.4 & \textbf{1.35$\times$} \\
+    D2-Bus100k & \textbf{158.3} & 4,910.1 & 190.4 & \textbf{1.20$\times$} & 2,372.9 & \textbf{2,194.3} & 4,924.6 & \textbf{2.24$\times$} \\
+    \bottomrule
+  \end{tabular}
+\end{table*}

@@ -263,7 +263,7 @@ def run_benchmark_job(cfg: dict, out_jsonl: Path, hardware: dict | None = None) 
     gt_source = None
 
     def _emit(rec: dict):
-        rec["code_version"] = "v5"
+        rec["code_version"] = "v6"
         rec["workload"] = name
         rec["n_polygons"] = len(polygons)
         rec["n_points_index"] = idx.n_total
@@ -283,7 +283,7 @@ def run_benchmark_job(cfg: dict, out_jsonl: Path, hardware: dict | None = None) 
             memory_limit=cfg.get("duckdb_mem", "12GB"),
             temp_dir=cfg.get(
                 "duckdb_temp_dir",
-                os.path.join(os.environ.get("TMPDIR") or os.environ.get("TEMP") or "/tmp", "exacover_duck_tmp"),
+                "/tmp/vldbx_duck_tmp" if os.name == "nt" else "/tmp/vldbx_duck_tmp",
             ),
         )
         if sample_frac < 1.0:

@@ -835,10 +835,10 @@ def run_suite_scale_1b(args, cp_params: CostParams, hw: dict) -> None:
 
 
 def main() -> None:
-    def_data = os.environ.get("EXACOVER_DATA_DIR", "./data_out")
-    def_idx = os.environ.get("EXACOVER_INDEX_DIR", "./indexes")
-    def_cp = os.environ.get("EXACOVER_COST_PARAMS", "./results/local_5070ti/v5/cost_params.json")
-    def_out = os.environ.get("EXACOVER_OUT_DIR", "./results/local_5070ti/v5")
+    def_data = "./data_out" if os.name == "nt" else "/content/data_out"
+    def_idx = "./indexes" if os.name == "nt" else "/content/indexes"
+    def_cp = "./results/local_5070ti/v6/cost_params.json" if os.name == "nt" else "/content/results/cost_params.json"
+    def_out = "./results/local_5070ti" if os.name == "nt" else "/content/results"
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--suite", default="all", help="all or comma-separated subset of covering,components,sfc,predicate,geometry,vram_budget,scale_1b")

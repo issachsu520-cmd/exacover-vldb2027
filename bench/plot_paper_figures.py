@@ -160,6 +160,35 @@ def _format_pts_short(n_pts: int) -> str:
     return f"{n_pts / 1e3:.0f}K"
 
 
+def _load_merged_platform_rows(results_root: Path, plat_name: str) -> tuple[str, list[dict]]:
+    p_v5 = results_root / plat_name / "v5" / "main_benchmarks.jsonl"
+    p_v6 = results_root / plat_name / "v6" / "main_benchmarks.jsonl"
+    if p_v5.exists() and p_v6.exists():
+        rows_v5 = _load_jsonl(p_v5)
+        rows_v6 = _load_jsonl(p_v6)
+        v6_map = {(r["workload"], r["method"]): r for r in rows_v6}
+        seen = set()
+        merged = []
+        for r in rows_v5:
+            k = (r["workload"], r["method"])
+            seen.add(k)
+            merged.append(v6_map.get(k, r))
+        for r in rows_v6:
+            k = (r["workload"], r["method"])
+            if k not in seen:
+                seen.add(k)
+                merged.append(r)
+        return f"{plat_name}/v6", merged
+    if p_v6.exists():
+        return f"{plat_name}/v6", _load_jsonl(p_v6)
+    if p_v5.exists():
+        return f"{plat_name}/v5", _load_jsonl(p_v5)
+    p_raw = results_root / plat_name / "main_benchmarks.jsonl"
+    if p_raw.exists():
+        return plat_name, _load_jsonl(p_raw)
+    return plat_name, []
+
+
 def _resolve_plat_dir(results_root: Path, primary_platform: str | None) -> tuple[str, Path] | None:
     if primary_platform and primary_platform != "auto":
         d = results_root / primary_platform
@@ -169,10 +198,12 @@ def _resolve_plat_dir(results_root: Path, primary_platform: str | None) -> tuple
                 return primary_platform, p
         return None
     for plat, fname in (
+        ("colab_A100/v6", "main_benchmarks.jsonl"),
         ("colab_A100/v5", "main_benchmarks.jsonl"),
         ("colab_A100", "main_benchmarks.jsonl"),
         ("colab_L4", "main_benchmarks.jsonl"),
         ("colab_T4", "main_benchmarks.jsonl"),
+        ("local_5070ti/v6", "main_benchmarks.jsonl"),
         ("local_5070ti/v5", "main_benchmarks.jsonl"),
         ("local_5070ti", "phase2.jsonl"),
     ):
@@ -252,6 +283,7 @@ def generate_layout_table(results_root: Path, tables_dir: Path) -> bool:
 
 def _pick_local_cost_path(results_root: Path) -> Path | None:
     for rel in (
+        "local_5070ti/v6/cost_params.json",
         "local_5070ti/v5/cost_params.json",
         "local_5070ti/cost_params_v5.json",
         "local_5070ti/cost_params_v4.json",
@@ -264,8 +296,9 @@ def _pick_local_cost_path(results_root: Path) -> Path | None:
 
 
 def generate_cost_calib_table(results_root: Path, tables_dir: Path, primary_platform: str | None = None) -> bool:
+    p_a100_v6 = results_root / "colab_A100" / "v6" / "cost_params.json"
     p_a100_v5 = results_root / "colab_A100" / "v5" / "cost_params.json"
-    p_a100 = p_a100_v5 if p_a100_v5.exists() else (results_root / "colab_A100" / "cost_params.json")
+    p_a100 = p_a100_v6 if p_a100_v6.exists() else (p_a100_v5 if p_a100_v5.exists() else (results_root / "colab_A100" / "cost_params.json"))
     p_5070 = _pick_local_cost_path(results_root)
     if not p_a100.exists() and p_5070 is None:
         return False
@@ -304,6 +337,7 @@ def generate_cost_calib_table(results_root: Path, tables_dir: Path, primary_plat
     if a100 is not None and rtx is not None and primary_platform != "local_5070ti/v5_only":
         th_a = int(a100.get("cover_threads", 12))
         th_r = int(rtx.get("cover_threads", 16))
+        a100_tag = "A100-40GB" if "40GB" in str(a100.get("device_name", "")) else "A100-80GB"
         lines = [
             r"\begin{table}[t]",
             r"  \caption{Hardware-calibrated cost parameters across NVIDIA A100 (1:2 FP64) and RTX 5070 Ti (1:64 FP64).}",
@@ -313,7 +347,7 @@ def generate_cost_calib_table(results_root: Path, tables_dir: Path, primary_plat
             r"  \setlength{\tabcolsep}{3.5pt}",
             r"  \begin{tabular}{l r r r}",
             r"    \toprule",
-            f"    Parameter (Unit) & A100-80GB ({th_a}t) & RTX 5070 Ti ({th_r}t) & Ratio \\\\",
+            f"    Parameter (Unit) & {a100_tag} ({th_a}t) & RTX 5070 Ti ({th_r}t) & Ratio \\\\",
             r"    \midrule",
         ]
         for label, key, scale in rows_spec:
@@ -363,7 +397,11 @@ def generate_main_outputs(
     if picked is None:
         return False
     plat, jsonl_path = picked
-    rows = _load_jsonl(jsonl_path)
+    plat_base = plat.split("/")[0]
+    if plat.endswith("/v6") and (results_root / plat_base / "v5" / "main_benchmarks.jsonl").exists():
+        plat, rows = _load_merged_platform_rows(results_root, plat_base)
+    else:
+        rows = _load_jsonl(jsonl_path)
     if not rows:
         return False
 
@@ -385,14 +423,24 @@ def generate_main_outputs(
         if r.get("method") == "exacover_hybrid" and r.get("effective_gpu_budget_mb"):
             hyb_budget_mb = int(r["effective_gpu_budget_mb"])
             break
-    gpu_budget_gb = int(rows[0].get("gpu_budget_gb", 64))
+    exa_gpu_rows = [r for r in rows if r.get("method") == "exacover_gpu"]
+    gpu_budget_gb = int((exa_gpu_rows[0] if exa_gpu_rows else rows[0]).get("gpu_budget_gb", 64))
 
-    if plat.startswith("colab_A100"):
+    if plat == "colab_A100/v6" and any(r.get("code_version") == "v5" for r in rows):
+        plat_caption = (
+            "NVIDIA A100-SXM4-40GB (v6.1 GPU exact engines, 32\\,GiB budget) paired with "
+            "same-cloud A100-SXM4-80GB (v5 CPU, 512\\,MiB OOC, and approximate baselines; SM\\,8.0 FP64 within 0.6\\%)"
+        )
+        plat_plot_title = "NVIDIA A100"
+    elif plat.startswith("colab_A100"):
         plat_caption = "NVIDIA A100-SXM4-80GB"
+        plat_plot_title = plat_caption
     elif plat.startswith("local_5070ti"):
         plat_caption = "NVIDIA RTX 5070 Ti"
+        plat_plot_title = plat_caption
     else:
         plat_caption = f"\\texttt{{{plat.replace('_', '\\_')}}}"
+        plat_plot_title = plat_caption.replace(chr(92), "")
 
     ds_span = "D1--D3" if has_d3 else "D1--D2"
 
@@ -610,7 +658,7 @@ def generate_main_outputs(
         ax_top.set_ylabel("Latency (ms, log scale)")
         ax_top.set_xticks(x)
         ax_top.set_xticklabels([WORKLOAD_XTICK.get(w, w) for w in plot_wls], fontsize=8.7)
-        ax_top.set_title(f"(a) End-to-End Exact & Hybrid Query Latency Across {len(plot_wls)} Workloads ({plat_caption.replace(chr(92), '')})", pad=24)
+        ax_top.set_title(f"(a) End-to-End Exact & Hybrid Query Latency Across {len(plot_wls)} Workloads ({plat_plot_title})", pad=24)
         ax_top.legend(
             loc="lower center",
             bbox_to_anchor=(0.5, 1.01),
@@ -625,7 +673,7 @@ def generate_main_outputs(
         # --- Panel (b): 100% Phase Breakdown of ExaCover-GPU ---
         y_pos = np.arange(len(plot_wls))[::-1]
         cov_pcts, int_pcts, bnd_pcts, oth_pcts = [], [], [], []
-        tot_list, int_list = [], []
+        tot_list, cov_list, int_list, bnd_list = [], [], [], []
         for w in plot_wls:
             rec = by_wl[w]["exacover_gpu"]
             tot = float(rec["timing"]["median_ms"])
@@ -634,7 +682,9 @@ def generate_main_outputs(
             int_pcts.append(100.0 * inte / tot)
             bnd_pcts.append(100.0 * bnd / tot)
             oth_pcts.append(100.0 * oth / tot)
+            cov_list.append(cov)
             int_list.append(inte)
+            bnd_list.append(bnd)
             tot_list.append(tot)
 
         cov_pcts = np.asarray(cov_pcts)
@@ -642,10 +692,20 @@ def generate_main_outputs(
         bnd_pcts = np.asarray(bnd_pcts)
         oth_pcts = np.asarray(oth_pcts)
 
-        ax_ph.barh(y_pos, cov_pcts, height=0.68, color=PHASE_COLORS["cover"], label="DP Cover", zorder=3)
-        ax_ph.barh(y_pos, int_pcts, left=cov_pcts, height=0.68, color=PHASE_COLORS["interior"], label="Interior", zorder=3)
-        ax_ph.barh(y_pos, bnd_pcts, left=cov_pcts + int_pcts, height=0.68, color=PHASE_COLORS["boundary"], label="Boundary", zorder=3)
-        ax_ph.barh(y_pos, oth_pcts, left=cov_pcts + int_pcts + bnd_pcts, height=0.68, color=PHASE_COLORS["other"], label="Sched/Pack", zorder=3)
+        max_int_all = max(int_list) if int_list else 0.0
+        is_fused_gpu_cover = max_int_all <= 0.01 and any(
+            by_wl[w]["exacover_gpu"].get("stats", {}).get("cover_engine") == "gpu_native"
+            for w in plot_wls
+        )
+        cov_lbl = "GPU Cover+Int" if is_fused_gpu_cover else "DP Cover"
+        bnd_lbl = "Boundary CSR" if is_fused_gpu_cover else "Boundary"
+        oth_lbl = "Host/D2H" if is_fused_gpu_cover else "Sched/Pack"
+
+        ax_ph.barh(y_pos, cov_pcts, height=0.68, color=PHASE_COLORS["cover"], label=cov_lbl, zorder=3)
+        if not is_fused_gpu_cover:
+            ax_ph.barh(y_pos, int_pcts, left=cov_pcts, height=0.68, color=PHASE_COLORS["interior"], label="Interior", zorder=3)
+        ax_ph.barh(y_pos, bnd_pcts, left=cov_pcts + int_pcts, height=0.68, color=PHASE_COLORS["boundary"], label=bnd_lbl, zorder=3)
+        ax_ph.barh(y_pos, oth_pcts, left=cov_pcts + int_pcts + bnd_pcts, height=0.68, color=PHASE_COLORS["other"], label=oth_lbl, zorder=3)
 
         for idx_y, yp in enumerate(y_pos):
             if cov_pcts[idx_y] >= 12.0:
@@ -653,21 +713,27 @@ def generate_main_outputs(
             if bnd_pcts[idx_y] >= 12.0:
                 ax_ph.text(cov_pcts[idx_y] + int_pcts[idx_y] + bnd_pcts[idx_y] * 0.5, yp, f"{bnd_pcts[idx_y]:.0f}%", ha="center", va="center", fontsize=7.9, color="white", fontweight="bold", zorder=4)
             t_v = tot_list[idx_y]
+            c_v = cov_list[idx_y]
+            b_v = bnd_list[idx_y]
             i_v = int_list[idx_y]
-            ax_ph.text(101.8, yp, f"{t_v:,.0f} ms (int {i_v:.1f}ms)" if t_v >= 1000 else f"{t_v:.1f} ms (int {i_v:.1f}ms)",
-                       ha="left", va="center", fontsize=7.8, color="#1E293B")
+            if is_fused_gpu_cover:
+                txt_b = f"{t_v:,.0f} ms (cov {c_v:.1f}, bnd {b_v:.1f})" if t_v >= 1000 else f"{t_v:.1f} ms (cov {c_v:.1f}, bnd {b_v:.1f})"
+            else:
+                txt_b = f"{t_v:,.0f} ms (int {i_v:.1f}ms)" if t_v >= 1000 else f"{t_v:.1f} ms (int {i_v:.1f}ms)"
+            ax_ph.text(101.8, yp, txt_b, ha="left", va="center", fontsize=7.6 if is_fused_gpu_cover else 7.8, color="#1E293B")
 
-        max_int_all = max(int_list) if int_list else 0.0
         res_ints = [float(by_wl[w]["exacover_gpu"]["breakdown_median_ms"]["interior_ms"])
                     for w in plot_wls if by_wl[w]["exacover_gpu"]["stats"].get("backend_used") == "gpu_resident"]
-        if max_int_all <= 10.0:
+        if is_fused_gpu_cover:
+            ph_title = "(b) Phase Breakdown (Interior Fused in GPU Cover)"
+        elif max_int_all <= 10.0:
             ph_title = f"(b) Phase Breakdown: Interior ≤ {max_int_all:.1f} ms Everywhere"
         elif res_ints:
             ph_title = f"(b) Phase Breakdown (Resident Interior ≤ {max(res_ints):.1f} ms)"
         else:
             ph_title = "(b) Phase Breakdown of ExaCover-GPU"
 
-        ax_ph.set_xlim(0, 168.0)
+        ax_ph.set_xlim(0, 188.0 if is_fused_gpu_cover else 168.0)
         ax_ph.set_xticks([0, 25, 50, 75, 100])
         ax_ph.set_xticklabels(["0%", "25%", "50%", "75%", "100%"])
         ax_ph.set_yticks(y_pos)
@@ -733,22 +799,30 @@ def generate_main_outputs(
             boxstyle="round,pad=0.0,rounding_size=0.0",
             facecolor="none", edgecolor="#224B75", linewidth=1.1, linestyle="--", zorder=3,
         ))
-        ex_mid = float(np.sqrt(min(ex_xs) * max(ex_xs)))
-        taxi_row = by_wl.get("d3_nyc_x_taxi_zones", {})
-        if "exacover_gpu" in taxi_row and "gpu_quadtree_pip" in taxi_row:
-            taxi_ex = float(taxi_row["exacover_gpu"]["timing"]["median_ms"])
-            taxi_qt = float(taxi_row["gpu_quadtree_pip"]["timing"]["median_ms"])
-            taxi_spd = taxi_qt / taxi_ex
-            ex_label = f"Exact 0% MAPE Regime (ExaCover-GPU)\nD3-TaxiZones: {taxi_ex:.0f} ms ({taxi_spd:.2f}× vs. GPU-QT)"
-            ex_xy = (taxi_ex, 0.25)
+        n_wins = sum(1 for s in speedups if s is not None and s >= 1.0)
+        ex_min, ex_max = min(ex_xs), max(ex_xs)
+        ex_mid = float(np.sqrt(ex_min * ex_max))
+        if n_wins == len(plot_wls) and any(by_wl[w]["exacover_gpu"].get("stats", {}).get("cover_engine") == "gpu_native" for w in plot_wls):
+            ex_label = f"Fast Exact Frontier (ExaCover-GPU v6.1)\n{n_wins}/{len(plot_wls)} Wins · 0% MAPE · {ex_min:.1f}–{ex_max:.1f} ms"
+            ex_xy = (ex_max * 0.72, 0.25)
+            ex_xytext = (max(ex_mid * 4.5, 480.0), 4.2)
         else:
-            ex_label = "Exact 0% MAPE Regime\n(ExaCover-GPU)"
-            ex_xy = (ex_mid, 0.25)
+            taxi_row = by_wl.get("d3_nyc_x_taxi_zones", {})
+            if "exacover_gpu" in taxi_row and "gpu_quadtree_pip" in taxi_row:
+                taxi_ex = float(taxi_row["exacover_gpu"]["timing"]["median_ms"])
+                taxi_qt = float(taxi_row["gpu_quadtree_pip"]["timing"]["median_ms"])
+                taxi_spd = taxi_qt / taxi_ex
+                ex_label = f"Exact 0% MAPE Regime (ExaCover-GPU)\nD3-TaxiZones: {taxi_ex:.0f} ms ({taxi_spd:.2f}× vs. GPU-QT)"
+                ex_xy = (taxi_ex, 0.25)
+            else:
+                ex_label = "Exact 0% MAPE Regime\n(ExaCover-GPU)"
+                ex_xy = (ex_mid, 0.25)
+            ex_xytext = (max(ex_mid * 0.95, 500.0), 5.0)
         ax_par.annotate(
             ex_label,
-            xy=ex_xy, xytext=(max(ex_mid * 0.95, 500.0), 5.0),
+            xy=ex_xy, xytext=ex_xytext,
             ha="left", va="bottom",
-            fontsize=7.6, fontweight="bold", color="#224B75",
+            fontsize=7.5, fontweight="bold", color="#224B75",
             bbox=dict(boxstyle="round,pad=0.18", fc="white", ec="#224B75", lw=0.75),
             arrowprops=dict(arrowstyle="->", color="#224B75", lw=0.95),
             zorder=7,
@@ -1102,11 +1176,19 @@ def generate_ablations(
     # 3. Predicate Selectivity (Stacked GPU Phase Area + Top k-Parts Axis)
     # -------------------------------------------------------------------------
     pred_rows = _load_jsonl(abl_dir / "ablation_predicate.jsonl")
+    gpu_cover_abl_path = abl_dir.parent / "v6" / "ablation_gpu_cover.jsonl"
+    if not gpu_cover_abl_path.exists():
+        gpu_cover_abl_path = results_root / "colab_A100" / "v6" / "ablation_gpu_cover.jsonl"
+    gc_pred_rows = [
+        r for r in (_load_jsonl(gpu_cover_abl_path) if gpu_cover_abl_path.exists() else [])
+        if r.get("n_shards") is not None
+    ]
     if pred_rows:
         fig, ax = plt.subplots(figsize=(5.3, 3.15))
         sub_g = sorted([r for r in pred_rows if r.get("backend") == "gpu"], key=lambda x: x["selectivity"])
         sub_c = sorted([r for r in pred_rows if r.get("backend") == "cpu"], key=lambda x: x["selectivity"])
         max_p_y = 100.0
+        sel_by_k = {int(r["k_parts"]): float(r["selectivity"]) * 100.0 for r in sub_g}
         if sub_g:
             xg = np.array([r["selectivity"] * 100.0 for r in sub_g])
             yg = np.array([r["timing"]["median_ms"] for r in sub_g])
@@ -1116,20 +1198,33 @@ def generate_ablations(
             ax.stackplot(
                 xg, ph_g[:, 0], ph_g[:, 1], ph_g[:, 2], ph_g[:, 3],
                 colors=[PHASE_COLORS["cover"], PHASE_COLORS["interior"], PHASE_COLORS["boundary"], PHASE_COLORS["other"]],
-                alpha=0.25,
-                labels=["GPU: DP Cover", "GPU: Interior O(1)", "GPU: Boundary CSR", "_nolegend_"],
+                alpha=0.22,
+                labels=["Host-DP: Cover", "Host-DP: Interior O(1)", "Host-DP: Boundary", "_nolegend_"],
                 zorder=1,
             )
-            ax.plot(xg, yg, marker="o", ms=5.0, lw=2.0, color="#224B75", label="ExaCover-GPU (Total)", zorder=4)
-            ax.plot(xg, yg[-1] * (xg / 100.0), ls=":", lw=1.1, color="#64748B", label="Ideal linear sel.", zorder=2)
+            ax.plot(xg, yg, marker="o", ms=4.5, lw=1.7, color="#224B75", label="ExaCover-GPU (Host-DP v5)", zorder=4)
+            ax.plot(xg, yg[-1] * (xg / 100.0), ls=":", lw=1.0, color="#64748B", label="Ideal linear sel.", zorder=2)
+        sub_gc = sorted([r for r in gc_pred_rows if int(r["n_shards"]) in sel_by_k], key=lambda x: sel_by_k[int(x["n_shards"])])
+        if sub_gc:
+            xgc = np.array([sel_by_k[int(r["n_shards"])] for r in sub_gc])
+            ygc = np.array([float(r["timing"]["median_ms"]) for r in sub_gc])
+            ax.plot(xgc, ygc, marker="^", ms=5.5, lw=2.2, color="#26544D", label="ExaCover-GPU v6.1 (GPU-Cover)", zorder=5)
         if sub_c:
             xc = np.array([r["selectivity"] * 100.0 for r in sub_c])
             yc = np.array([r["timing"]["median_ms"] for r in sub_c])
             max_p_y = max(max_p_y, float(yc.max()))
-            ax.plot(xc, yc, marker="s", ms=4.5, lw=1.9, color="#4F79A1", label="ExaCover-CPU", zorder=4)
+            ax.plot(xc, yc, marker="s", ms=4.3, lw=1.8, color="#4F79A1", label="ExaCover-CPU", zorder=4)
 
         ylim_p = max_p_y * 1.18
-        if sub_g:
+        if sub_gc:
+            ax.annotate(
+                f"{ygc[-1]/ygc[0]:.2f}× GPU-Cover ({ygc[0]:.1f}–{ygc[-1]:.1f} ms)\n{yg[-1]/ygc[-1]:.1f}× vs Host-DP at k=24",
+                xy=(xgc[0], ygc[0]), xytext=(40.0, ylim_p * 0.14),
+                fontsize=7.7, fontweight="bold", color="#26544D",
+                bbox=dict(boxstyle="round,pad=0.16", fc="white", ec="#26544D", lw=0.75),
+                arrowprops=dict(arrowstyle="->", color="#26544D", lw=0.95), zorder=6,
+            )
+        elif sub_g:
             ax.annotate(
                 f"{yg[-1]/yg[0]:.2f}× GPU pruning\n({yg[0]:.1f} vs {yg[-1]:.1f} ms)",
                 xy=(xg[0], yg[0]), xytext=(36.0, min(ylim_p * 0.42, yg[0] + ylim_p * 0.14)),
@@ -1140,8 +1235,8 @@ def generate_ablations(
         if sub_c:
             ax.annotate(
                 f"{yc[-1]/yc[0]:.2f}× CPU pruning\n({yc[0]:.1f} vs {yc[-1]:.1f} ms)",
-                xy=(xc[-1], yc[-1]), xytext=(52.0, yc[-1] * 0.68),
-                fontsize=8.1, fontweight="bold", color="#335473",
+                xy=(xc[-1], yc[-1]), xytext=(58.0, yc[-1] * 0.42),
+                fontsize=8.0, fontweight="bold", color="#335473",
                 bbox=dict(boxstyle="round,pad=0.18", fc="white", ec="#4F79A1", lw=0.75),
                 arrowprops=dict(arrowstyle="->", color="#4F79A1", lw=0.95), zorder=6,
             )
@@ -1464,11 +1559,9 @@ def generate_ablations(
 
 
 def generate_cross_gpu(results_root: Path, figs_dir: Path, tables_dir: Path) -> None:
-    p_a100 = results_root / "colab_A100" / "v5" / "main_benchmarks.jsonl"
-    p_rtx = results_root / "local_5070ti" / "v5" / "main_benchmarks.jsonl"
-    if p_a100.exists() and p_rtx.exists():
-        rows_a = _load_jsonl(p_a100)
-        rows_r = _load_jsonl(p_rtx)
+    _, rows_a = _load_merged_platform_rows(results_root, "colab_A100")
+    _, rows_r = _load_merged_platform_rows(results_root, "local_5070ti")
+    if rows_a and rows_r:
         shared_wls = [
             "d1_poi_x_cn_counties",
             "d1_poi_x_cn_rail_500m",
@@ -1487,14 +1580,14 @@ def generate_cross_gpu(results_root: Path, figs_dir: Path, tables_dir: Path) -> 
 
         tlines = [
             r"\begin{table*}[t]",
-            r"  \caption{Cross-GPU portability across all 7 shared D1--D2 workloads (median ms; $0\%$ count error everywhere): NVIDIA A100-80GB (v5, 1:2 FP64, 64\,GiB GPU / 512\,MiB OOC budget) vs.\ NVIDIA RTX 5070 Ti (v5.2, 1:64 FP64, 8\,GiB GPU / 512\,MiB OOC budget). Bold highlights the fastest \ExaCover{} variant per GPU and speedups over \texttt{GPU-QT-PIP}.}",
+            r"  \caption{Cross-GPU portability across all 7 shared D1--D2 workloads (median ms; $0\%$ count error everywhere): NVIDIA A100-40GB (v6.1, 1:2 FP64, 32\,GiB GPU; v5 512\,MiB OOC) vs.\ NVIDIA RTX 5070 Ti (v6.1, 1:64 FP64, 8\,GiB GPU / 512\,MiB OOC). Bold highlights the fastest \ExaCover{} variant per GPU and speedups over \texttt{GPU-QT-PIP}.}",
             r"  \label{tab:hardware_portability}",
             r"  \centering",
             r"  \scriptsize",
             r"  \setlength{\tabcolsep}{4.0pt}",
             r"  \begin{tabular}{l rrrr rrrr}",
             r"    \toprule",
-            r"    & \multicolumn{4}{c}{\textbf{Platform A: A100-80GB (64G GPU / 512M OOC)}} & \multicolumn{4}{c}{\textbf{Platform B: RTX 5070 Ti (8G GPU / 512M OOC)}} \\",
+            r"    & \multicolumn{4}{c}{\textbf{Platform A: A100-40GB (32G GPU / 512M OOC)}} & \multicolumn{4}{c}{\textbf{Platform B: RTX 5070 Ti (8G GPU / 512M OOC)}} \\",
             r"    \cmidrule(lr){2-5} \cmidrule(lr){6-9}",
             r"    Workload & Exa-GPU & Exa-Hyb$^{\diamond}$ & GPU-QT & Spd vs.\ QT & Exa-GPU & Exa-Hyb$^{\diamond}$ & GPU-QT & Spd vs.\ QT \\",
             r"    \midrule",
@@ -1544,7 +1637,7 @@ def generate_cross_gpu(results_root: Path, figs_dir: Path, tables_dir: Path) -> 
         ax.set_xticks(x)
         ax.set_xticklabels([WORKLOAD_XTICK.get(w, w) for w in shared_wls], fontsize=8.4)
         ax.set_ylabel("Query Latency (ms, log scale)")
-        ax.set_title("Cross-GPU Portability: A100-80GB (1:2 FP64) vs. RTX 5070 Ti (1:64 FP64)", pad=22)
+        ax.set_title("Cross-GPU Portability: A100 (1:2 FP64) vs. RTX 5070 Ti (1:64 FP64)", pad=22)
         ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.00), ncol=5, frameon=False, fontsize=8.0, columnspacing=0.65)
         ax.grid(axis="y", alpha=0.5, zorder=0)
         fig.savefig(figs_dir / "fig_cross_gpu.pdf", bbox_inches="tight", pad_inches=0.04, dpi=300)

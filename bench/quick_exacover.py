@@ -44,10 +44,10 @@ def _summarize_mode(name: str, runs: list, extra: str = "") -> dict:
 
 
 def main() -> None:
-    def_idx = os.environ.get("EXACOVER_INDEX_DIR", "./indexes/cn_poi")
-    def_pq = os.environ.get("EXACOVER_PARQUET", "./data_out/cn_poi.parquet")
-    def_poly = os.environ.get("EXACOVER_POLYGONS", "./data_out/polygons/cn_counties.parquet")
-    def_cp = os.environ.get("EXACOVER_COST_PARAMS", "./results/local_5070ti/v5/cost_params.json")
+    def_idx = "./indexes/cn_poi" if os.name == "nt" else "/content/indexes/cn_poi"
+    def_pq = "./data_out/cn_poi.parquet" if os.name == "nt" else "/content/data_out/cn_poi.parquet"
+    def_poly = "./data_out/polygons/cn_counties.parquet" if os.name == "nt" else "/content/data_out/polygons/cn_counties.parquet"
+    def_cp = "./results/local_5070ti/v6/cost_params.json" if os.name == "nt" else "/content/results/cost_params.json"
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--index-dir", default=def_idx)

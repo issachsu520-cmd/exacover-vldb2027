@@ -1,8 +1,7 @@
 """CuPy GPU kernels for ExaCover: batched interior prefix lookups, GPU-resident & pinned double-buffered out-of-core shared CSR boundary refinement."""
 
 import os
-import tempfile
-os.environ.setdefault("CUPY_CACHE_DIR", os.path.join(tempfile.gettempdir(), "exacover_cupy_cache"))
+os.environ.setdefault("CUPY_CACHE_DIR", ".cupy_cache" if os.name == "nt" else "/tmp/.cupy_cache")
 
 import numpy as np
 import cupy as cp

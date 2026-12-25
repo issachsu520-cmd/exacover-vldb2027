@@ -401,6 +401,8 @@ class ExaCoverEngine:
         self.gpu_budget_bytes = int(gpu_budget_bytes)
         self.enable_gpu = enable_gpu
         self._gpu_cache: dict[tuple[int, tuple[str, ...], tuple[str, ...]], dict] = {}
+        self._gpu_compact_cache: dict[tuple[int, tuple[str, ...], tuple[str, ...]], dict] = {}
+        self._gpu_dir_tree_cache: dict[tuple[int, ...], tuple] = {}
         self._part_lists_cache: dict[tuple[int, ...], tuple] = {}
         self.n_gpu_evictions: int = 0
 
@@ -408,6 +410,48 @@ class ExaCoverEngine:
         # keys(8) + x(8) + y(8) + (8 + 8) per attr + (8 + 8) per sq_attr
         per_row = 24 + 16 * len(attrs) + 16 * len(sq_attrs)
         return part.n_rows * per_row
+
+    def _partition_gpu_footprint_compact(self, part: ExaCoverPartition, attrs: list[str], sq_attrs: list[str]) -> int:
+        # Zero-redundancy prefix-derived layout: x(8) + y(8) + pre(8) per attr + pre_sq(8) per sq_attr
+        per_row = 16 + 8 * len(attrs) + 8 * len(sq_attrs)
+        return part.n_rows * per_row
+
+    def _get_gpu_resident_compact(self, part: ExaCoverPartition, attrs: list[str], sq_attrs: list[str]) -> dict | None:
+        if not self.enable_gpu or part.n_rows == 0:
+            return None
+        need = self._partition_gpu_footprint_compact(part, attrs, sq_attrs)
+        budget_cap = int(self.gpu_budget_bytes * 0.85)
+        if need > budget_cap:
+            return None
+        ck = (part.part_id, tuple(attrs), tuple(sq_attrs))
+        if ck in self._gpu_compact_cache:
+            return self._gpu_compact_cache[ck]
+        if self._gpu_cache:
+            self._gpu_cache.clear()
+            try:
+                import cupy as cp
+                cp.get_default_memory_pool().free_all_blocks()
+            except Exception:
+                pass
+        used = sum(e["bytes"] for e in self._gpu_compact_cache.values())
+        if self._gpu_compact_cache and used + need > budget_cap:
+            self._gpu_compact_cache.clear()
+            self.n_gpu_evictions += 1
+        import cupy as cp
+
+        d_xs = cp.asarray(part.x)
+        d_ys = cp.asarray(part.y)
+        d_pre = [cp.asarray(part.prefix[a]) for a in attrs]
+        d_pre_sq = [cp.asarray(part.prefix[f"{q}_sq"]) for q in sq_attrs]
+        entry = {
+            "d_xs": d_xs,
+            "d_ys": d_ys,
+            "d_pre": d_pre,
+            "d_pre_sq": d_pre_sq,
+            "bytes": need,
+        }
+        self._gpu_compact_cache[ck] = entry
+        return entry
 
     def _get_gpu_resident(self, part: ExaCoverPartition, attrs: list[str], sq_attrs: list[str]) -> dict | None:
         if not self.enable_gpu or part.n_rows == 0:
@@ -419,6 +463,13 @@ class ExaCoverEngine:
         ck = (part.part_id, tuple(attrs), tuple(sq_attrs))
         if ck in self._gpu_cache:
             return self._gpu_cache[ck]
+        if self._gpu_compact_cache:
+            self._gpu_compact_cache.clear()
+            try:
+                import cupy as cp
+                cp.get_default_memory_pool().free_all_blocks()
+            except Exception:
+                pass
         used = sum(e["bytes"] for e in self._gpu_cache.values())
         if self._gpu_cache and used + need > budget_cap:
             self.clear_gpu_cache()
@@ -456,6 +507,8 @@ class ExaCoverEngine:
 
     def clear_gpu_cache(self) -> None:
         self._gpu_cache.clear()
+        self._gpu_compact_cache.clear()
+        self._gpu_dir_tree_cache.clear()
         if self.enable_gpu:
             try:
                 from exacover.refine_gpu import free_pinned_pool
@@ -481,6 +534,110 @@ class ExaCoverEngine:
             cached = (kl, fl, pref_dir, eff_dir, shift_dir)
             self._part_lists_cache[ck] = cached
         return cached
+
+    def _get_gpu_dir_tree(self) -> tuple:
+        """Build or fetch the cached GPU-resident ExaDirTree over all non-empty index partitions."""
+        all_parts = [
+            self.index.partitions[pid]
+            for pid in sorted(self.index.partitions.keys())
+            if self.index.partitions[pid].n_rows > 0
+        ]
+        ck = tuple(p.part_id for p in all_parts)
+        cached = self._gpu_dir_tree_cache.get(ck)
+        if cached is None:
+            from exacover.gpu_cover import build_exa_dir_tree
+
+            kl, fl, pref_dir, eff_dir, shift_dir = self._get_partition_typed_lists(all_parts)
+            tree = build_exa_dir_tree(
+                ck,
+                kl,
+                pref_dir,
+                eff_dir,
+                shift_dir,
+                self.index.bbox,
+                level=self.index.level,
+                mode=self.index.mode,
+            )
+            col_by_pid = {pid: i for i, pid in enumerate(ck)}
+            cached = (tree, col_by_pid)
+            self._gpu_dir_tree_cache[ck] = cached
+        return cached
+
+    def _build_query_result(
+        self,
+        total_counts: np.ndarray,
+        total_sums: np.ndarray,
+        total_sq: np.ndarray,
+        attrs: list[str],
+        sq_attrs: list[str],
+        n_polys: int,
+        t_total0: float,
+        t_cover_ms: float,
+        t_int_ms: float,
+        t_bnd_ms: float,
+        mode_used: str,
+        cover_engine: str,
+        covering_mode: str,
+        n_int_intervals: int,
+        n_raw_int: int,
+        n_bnd_cells: int,
+        n_bnd_cells_unique: int,
+        n_bnd_points: int,
+        n_unique_bnd_points: int,
+        h2d_bytes: int,
+        n_stream_batches: int,
+        pred_cost_sum: float,
+        nodes_visited: int,
+        gamma_ooc: float | None,
+    ) -> QueryResult:
+        """Rescale fixed-point int64 aggregates to FP64 moments and construct QueryResult."""
+        sums_dict: dict[str, np.ndarray] = {}
+        avgs_dict: dict[str, np.ndarray] = {}
+        stddevs_dict: dict[str, np.ndarray] = {}
+        for i, a in enumerate(attrs):
+            scale = float(self.index.scales[a])
+            s_float = total_sums[i].astype(np.float64) / scale
+            sums_dict[a] = s_float
+            avgs_dict[a] = np.where(total_counts > 0, s_float / np.maximum(total_counts, 1), np.nan)
+        for i, q in enumerate(sq_attrs):
+            scale = float(self.index.scales[q])
+            ex2 = total_sq[i].astype(np.float64) / (scale * scale * np.maximum(total_counts, 1))
+            ex = avgs_dict[q]
+            var = np.maximum(ex2 - ex * ex, 0.0)
+            stddevs_dict[q] = np.where(total_counts > 0, np.sqrt(var), np.nan)
+
+        total_ms = (time.perf_counter() - t_total0) * 1000.0
+        return QueryResult(
+            counts=total_counts,
+            sums=sums_dict,
+            avgs=avgs_dict,
+            stddevs=stddevs_dict,
+            timings_ms={
+                "total_ms": total_ms,
+                "cover_ms": t_cover_ms,
+                "interior_ms": t_int_ms,
+                "boundary_ms": t_bnd_ms,
+            },
+            stats={
+                "backend_used": mode_used,
+                "cover_engine": cover_engine,
+                "covering_mode": covering_mode,
+                "n_polys": n_polys,
+                "n_int_intervals": n_int_intervals,
+                "n_raw_int_cells": n_raw_int,
+                "n_bnd_cells": n_bnd_cells,
+                "n_bnd_cells_unique": n_bnd_cells_unique,
+                "n_bnd_points": n_bnd_points,
+                "n_unique_bnd_points": n_unique_bnd_points,
+                "h2d_bytes": h2d_bytes,
+                "n_stream_batches": n_stream_batches,
+                "predicted_cost_us": pred_cost_sum,
+                "nodes_visited": nodes_visited,
+                "cover_threads": max(1, int(self.cost_params.cover_threads)),
+                "n_gpu_evictions": self.n_gpu_evictions,
+                "hybrid_gpu_share": round(gamma_ooc, 4) if (mode_used == "hybrid" and gamma_ooc is not None) else None,
+            },
+        )
 
     def _run_interior_dispatch(
         self,
@@ -751,6 +908,7 @@ class ExaCoverEngine:
         max_cells: int = 64,
         use_shared_csr: bool = True,
         use_parity: bool = True,
+        use_gpu_cover: bool = True,
     ) -> QueryResult:
         t_total0 = time.perf_counter()
         req_attrs = list(attrs)
@@ -781,6 +939,7 @@ class ExaCoverEngine:
         pred_cost_sum = 0.0
         nodes_visited = 0
         mode_used = backend
+        cover_engine = "host_dp"
         gamma_ooc: float | None = None
 
         active_parts = [
@@ -795,9 +954,50 @@ class ExaCoverEngine:
         if active_parts and n_polys > 0:
             from exacover.refine_gpu import build_shared_boundary_schedule
 
-            # Whole-index VRAM admission check BEFORE DP covering so OOC runs include PCIe transfer cost
+            # Cost-Based Execution Router: Compact 45%-smaller VRAM admission selects GPU-Native Cover vs Host/OOC DP
             allow_resident = False
             gpu_parts: list[dict | None] = [None] * len(active_parts)
+            cp_base = self.cost_params
+            can_gpu_native = (
+                use_gpu_path
+                and covering_mode == "dp"
+                and use_shared_csr
+                and use_parity
+                and use_gpu_cover
+            )
+            if can_gpu_native:
+                total_compact_bytes = sum(
+                    self._partition_gpu_footprint_compact(p, attrs, sq_attrs) for p in active_parts
+                )
+                budget_cap = int(self.gpu_budget_bytes * 0.85)
+                if total_compact_bytes <= budget_cap:
+                    for pi_idx, part in enumerate(active_parts):
+                        gpu_parts[pi_idx] = self._get_gpu_resident_compact(part, attrs, sq_attrs)
+                    if all(gp is not None for gp in gpu_parts):
+                        from exacover.gpu_cover import run_gpu_native_cover_and_eval
+
+                        tree, col_by_pid = self._get_gpu_dir_tree()
+                        if tree.n_nodes > 0:
+                            polyset = polygons if isinstance(polygons, PreparedPolySet) else prepare_polygons(polygons)
+                            act_cols = [col_by_pid[p.part_id] for p in active_parts]
+                            gc_c, gc_s, gc_q, gc_t, gc_st = run_gpu_native_cover_and_eval(
+                                tree, polyset, act_cols, gpu_parts, attrs, sq_attrs, cp_base
+                            )
+                            if len(attrs):
+                                total_sums = gc_s
+                            if len(sq_attrs):
+                                total_sq = gc_q
+                            return self._build_query_result(
+                                gc_c, total_sums, total_sq, attrs, sq_attrs, n_polys, t_total0,
+                                gc_t["cover_ms"], gc_t["interior_ms"], gc_t["boundary_ms"],
+                                "gpu_resident", "gpu_native", covering_mode,
+                                gc_st["n_int_intervals"], gc_st["n_raw_int"],
+                                gc_st["n_bnd_cells"], gc_st["n_bnd_cells_unique"],
+                                gc_st["n_bnd_points"], gc_st["n_unique_bnd_points"],
+                                gc_st["h2d_bytes"], gc_st["n_stream_batches"],
+                                gc_st["pred_cost_sum"], gc_st["nodes_visited"], gamma_ooc,
+                            )
+
             if use_gpu_path:
                 total_active_bytes = sum(self._partition_gpu_footprint(p, attrs, sq_attrs) for p in active_parts)
                 budget_cap = int(self.gpu_budget_bytes * 0.85)
@@ -807,7 +1007,6 @@ class ExaCoverEngine:
                 else:
                     mode_used = "hybrid" if backend == "hybrid" else "gpu_streaming"
 
-            cp_base = self.cost_params
             bytes_per_pt = 16 + 8 * (len(attrs) + len(sq_attrs))
             ooc_bw = float(getattr(cp_base, "ooc_bytes_per_s", 0.0))
             if ooc_bw <= 0.0:
@@ -1146,51 +1345,10 @@ class ExaCoverEngine:
                         mode_used = seen_mode
             t_bnd_ms = (time.perf_counter() - tb0) * 1000.0
 
-        # Rescale fixed-point int64 aggregates back to float64
-        sums_dict: dict[str, np.ndarray] = {}
-        avgs_dict: dict[str, np.ndarray] = {}
-        stddevs_dict: dict[str, np.ndarray] = {}
-        for i, a in enumerate(attrs):
-            scale = float(self.index.scales[a])
-            s_float = total_sums[i].astype(np.float64) / scale
-            sums_dict[a] = s_float
-            avgs_dict[a] = np.where(total_counts > 0, s_float / np.maximum(total_counts, 1), np.nan)
-        for i, q in enumerate(sq_attrs):
-            scale = float(self.index.scales[q])
-            ai = attrs.index(q)
-            ex2 = total_sq[i].astype(np.float64) / (scale * scale * np.maximum(total_counts, 1))
-            ex = avgs_dict[q]
-            var = np.maximum(ex2 - ex * ex, 0.0)
-            stddevs_dict[q] = np.where(total_counts > 0, np.sqrt(var), np.nan)
-
-        total_ms = (time.perf_counter() - t_total0) * 1000.0
-        return QueryResult(
-            counts=total_counts,
-            sums=sums_dict,
-            avgs=avgs_dict,
-            stddevs=stddevs_dict,
-            timings_ms={
-                "total_ms": total_ms,
-                "cover_ms": t_cover_ms,
-                "interior_ms": t_int_ms,
-                "boundary_ms": t_bnd_ms,
-            },
-            stats={
-                "backend_used": mode_used,
-                "covering_mode": covering_mode,
-                "n_polys": n_polys,
-                "n_int_intervals": n_int_intervals,
-                "n_raw_int_cells": n_raw_int,
-                "n_bnd_cells": n_bnd_cells,
-                "n_bnd_cells_unique": n_bnd_cells_unique,
-                "n_bnd_points": n_bnd_points,
-                "n_unique_bnd_points": n_unique_bnd_points,
-                "h2d_bytes": h2d_bytes,
-                "n_stream_batches": n_stream_batches,
-                "predicted_cost_us": pred_cost_sum,
-                "nodes_visited": nodes_visited,
-                "cover_threads": max(1, int(self.cost_params.cover_threads)),
-                "n_gpu_evictions": self.n_gpu_evictions,
-                "hybrid_gpu_share": round(gamma_ooc, 4) if (mode_used == "hybrid" and gamma_ooc is not None) else None,
-            },
+        return self._build_query_result(
+            total_counts, total_sums, total_sq, attrs, sq_attrs, n_polys, t_total0,
+            t_cover_ms, t_int_ms, t_bnd_ms, mode_used, cover_engine, covering_mode,
+            n_int_intervals, n_raw_int, n_bnd_cells, n_bnd_cells_unique,
+            n_bnd_points, n_unique_bnd_points, h2d_bytes, n_stream_batches,
+            pred_cost_sum, nodes_visited, gamma_ooc,
         )

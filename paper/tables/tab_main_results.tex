@@ -1,0 +1,23 @@
+\begin{table*}[t]
+  \caption{End-to-end query latency (median ms; 5 runs for ExaCover, 3 for baselines) on NVIDIA A100-SXM4-40GB (v6.1 GPU exact engines, 32\,GiB budget) paired with same-cloud A100-SXM4-80GB (v5 CPU, 512\,MiB OOC, and approximate baselines; SM\,8.0 FP64 within 0.6\%) across D1--D3 real workloads. ExaCover guarantees exact zero count deviation ($0\%$ error) on every query (bold marks the fastest ExaCover variant per workload); $\diamond$ constrains Exa-Hyb to a 512\,MiB out-of-core budget (vs.\ 32\,GiB for GPU runs); $*$ marks sampled CPU baseline extrapolations; $\approx$ marks approximate methods (GeoBlocks MAPE 11.0\%--1,052\%; RasterJoin MAPE 1.4\%--238\%).}
+  \label{tab:main_results}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{l r rrrrrrrrr r}
+    \toprule
+    Workload & $N_{\text{poly}}$ & \textbf{Exa-GPU} & Exa-Hyb$^{\diamond}$ & Exa-CPU & GPU-QT & Naive-GPU & DuckDB$^{*}$ & GeoPandas$^{*}$ & GeoBlocks$^{\approx}$ & Raster$^{\approx}$ & \textbf{Speedup} \\
+    \midrule
+    D1-Counties & 2,891 & \textbf{31.0} & 1,468.6 & 1,613.4 & 139.1 & 245.7 & 66,249.3 & 96,979.6 & 630.9 & 33.1 & \textbf{4.49$\times$} \\
+    D1-Rail500m & 8,438 & \textbf{17.0} & 993.3 & 1,032.1 & 21.8 & 345.0 & 7,161.0 & 6,245.7 & 1.1 & 6.2 & \textbf{1.28$\times$} \\
+    D1-Voronoi100k & 100,000 & \textbf{27.7} & 4,283.3 & 4,909.0 & 71.7 & 81.2 & 41,500.2 & 74,437.6 & 81.4 & 18.9 & \textbf{2.59$\times$} \\
+    D1-Bus100k & 100,000 & \textbf{131.7} & 7,071.9 & 7,994.7 & 180.5 & 1,438.5 & 30,284.0 & 33,270.1 & 8.9 & 78.5 & \textbf{1.37$\times$} \\
+    D2-Counties & 2,891 & \textbf{49.4} & 1,767.5 & 1,997.7 & 445.0 & 445.4 & 202,228.3 & 85,068.3 & 658.5 & 14.0 & \textbf{9.01$\times$} \\
+    D2-Rail500m & 8,438 & \textbf{14.0} & 573.7 & 647.0 & 18.9 & 160.9 & 9,811.2 & 1,471.2 & 1.4 & 6.5 & \textbf{1.35$\times$} \\
+    D2-Bus100k & 100,000 & \textbf{158.3} & 4,910.1 & 5,838.8 & 190.4 & 1,187.2 & 28,359.9 & 19,594.6 & 11.2 & 80.1 & \textbf{1.20$\times$} \\
+    D3-TaxiZones & 263 & \textbf{65.1} & 1,799.7 & 2,013.9 & 553.7 & 670.6 & 311,941.3 & 569,838.9 & 1,808.9 & 279.1 & \textbf{8.50$\times$} \\
+    D3-Tracts & 2,327 & \textbf{97.5} & 3,548.1 & 4,042.5 & 305.2 & 254.4 & 246,424.7 & 544,850.3 & 373.8 & 40.1 & \textbf{2.61$\times$} \\
+    D3-Blocks & 37,984 & \textbf{181.4} & 9,979.6 & 12,120.6 & 196.2 & 461.9 & 254,401.9 & 593,796.6 & 481.9 & 55.1 & \textbf{1.08$\times$} \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
